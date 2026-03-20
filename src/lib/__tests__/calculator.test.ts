@@ -1,11 +1,12 @@
 import { describe, it, expect } from 'vitest'
 import { calculate, type CalcInput, CALC_DEFAULTS } from '../calculator'
 
-// Spec example: entry=74657, stopLoss=75998.9, seed=833989, multiplier=3
+// Spec example: entry=74657, stopLoss=75998.9, seed=833989, riskAmount=16680
 const SHORT_INPUT: CalcInput = {
   entryPrice: 74657,
   stopLossPrice: 75998.9,
   seedCapital: 833989,
+  riskAmount: 16680,
   ...CALC_DEFAULTS,
 }
 
@@ -14,20 +15,14 @@ const LONG_INPUT: CalcInput = {
   entryPrice: 75998.9,
   stopLossPrice: 74657,
   seedCapital: 833989,
+  riskAmount: 16680,
   ...CALC_DEFAULTS,
 }
 
-// Pre-calculated values from spec formulas:
+// Pre-calculated values:
 // diff = 74657 - 75998.9 = -1341.9
+// entryQty = 16680 / 1341.9 = 12.4302...
 // pnlPercent = -1341.9 * 100 / 74657 = -1.7972...
-// leverage = 100 / pnlPercent = -55.637...
-// entryLeverage = leverage / 20 = -2.7818...
-// entryQty = abs(leverage * 3) = 166.912...
-// fee = abs(entryQty * 0.001) = 0.16691...
-// feePercent = fee * 100 / 3 = 5.5637...
-// riskReward = ((fee + 3) * 1.1 + fee) / 3 = ((0.16691 + 3) * 1.1 + 0.16691) / 3 = 1.22...
-// takeProfitPrice = 74657 + (-1341.9) * 1.5 = 72644.15
-// targetPrice = 74657 + (-1341.9) * riskReward
 
 describe('calculate()', () => {
   describe('direction detection', () => {
@@ -43,138 +38,67 @@ describe('calculate()', () => {
   })
 
   describe('core formulas (SHORT case)', () => {
-    it('calculates pnlPercent correctly', () => {
+    it('calculates entryQty = riskAmount / |diff|', () => {
       const result = calculate(SHORT_INPUT)
-      // (74657 - 75998.9) * 100 / 74657 = -1.7972...
-      expect(result.pnlPercent).toBeCloseTo(-1.7972, 3)
+      // 16680 / |74657 - 75998.9| = 16680 / 1341.9 = 12.4302...
+      expect(result.entryQty).toBeCloseTo(16680 / 1341.9, 4)
     })
 
-    it('calculates leverage correctly', () => {
+    it('returns riskAmount from input', () => {
       const result = calculate(SHORT_INPUT)
-      // 100 / -1.7972 = -55.637...
-      expect(result.leverage).toBeCloseTo(-55.637, 2)
+      expect(result.riskAmount).toBe(16680)
     })
 
-    it('calculates entryLeverage correctly', () => {
+    it('calculates entryValue = entryQty * entryPrice in USDT', () => {
       const result = calculate(SHORT_INPUT)
-      // leverage / 20
-      expect(result.entryLeverage).toBeCloseTo(-55.637 / 20, 2)
+      const qty = 16680 / 1341.9
+      expect(result.entryValue).toBeCloseTo(qty * 74657, 0)
     })
 
-    it('calculates entryQty as absolute value', () => {
-      const result = calculate(SHORT_INPUT)
-      // abs(leverage * multiplier)
-      const leverage = 100 / ((-1341.9 * 100) / 74657)
-      expect(result.entryQty).toBeCloseTo(Math.abs(leverage * 3), 4)
-    })
-
-    it('calculates fee correctly', () => {
-      const result = calculate(SHORT_INPUT)
-      // abs(entryQty * 0.001) = 0.16691
-      expect(result.fee).toBeCloseTo(0.16691, 4)
-    })
-
-    it('calculates feePercent correctly', () => {
-      const result = calculate(SHORT_INPUT)
-      // fee * 100 / multiplier
-      expect(result.feePercent).toBeCloseTo(0.16691 * 100 / 3, 2)
-    })
-
-    it('calculates riskReward correctly', () => {
-      const result = calculate(SHORT_INPUT)
-      // ((fee + multiplier) * 1.1 + fee) / multiplier
-      const fee = Math.abs(Math.abs(100 / (-1341.9 * 100 / 74657)) * 3 * 0.001)
-      const expected = ((fee + 3) * 1.1 + fee) / 3
-      expect(result.riskReward).toBeCloseTo(expected, 4)
-    })
-
-    it('calculates takeProfitPrice correctly', () => {
-      const result = calculate(SHORT_INPUT)
-      // entryPrice + diff * 1.5 = 74657 + (-1341.9) * 1.5 = 72644.15
-      expect(result.takeProfitPrice).toBeCloseTo(72644.15, 1)
-    })
-
-    it('calculates targetPrice correctly', () => {
-      const result = calculate(SHORT_INPUT)
-      // entryPrice + diff * riskReward
-      const diff = 74657 - 75998.9
-      expect(result.targetPrice).toBeCloseTo(74657 + diff * result.riskReward, 1)
-    })
   })
 
   describe('core formulas (LONG case)', () => {
-    it('has positive pnlPercent for LONG', () => {
+    it('calculates entryQty same formula for LONG', () => {
       const result = calculate(LONG_INPUT)
-      expect(result.pnlPercent).toBeGreaterThan(0)
-    })
-
-    it('has positive leverage for LONG', () => {
-      const result = calculate(LONG_INPUT)
-      expect(result.leverage).toBeGreaterThan(0)
-    })
-
-    it('calculates takeProfitPrice above entry for LONG', () => {
-      const result = calculate(LONG_INPUT)
-      // diff is positive, so TP > entry
-      expect(result.takeProfitPrice).toBeGreaterThan(LONG_INPUT.entryPrice)
+      // 16680 / |75998.9 - 74657| = 16680 / 1341.9
+      expect(result.entryQty).toBeCloseTo(16680 / 1341.9, 4)
     })
   })
 
-  describe('split stop levels', () => {
-    it('generates 10 split stop levels', () => {
+  describe('targets', () => {
+    it('generates 5 targets with R:R ratios 1 through 5', () => {
       const result = calculate(SHORT_INPUT)
-      expect(result.splitStopLevels).toHaveLength(10)
+      expect(result.targets).toHaveLength(5)
+      expect(result.targets.map((t) => t.rrRatio)).toEqual([1, 2, 3, 4, 5])
     })
 
-    it('calculates 1:1 split stop level correctly', () => {
+    it('calculates target price = entry + diff * rrRatio', () => {
       const result = calculate(SHORT_INPUT)
-      // entryPrice + diff * 1 = 74657 + (-1341.9) * 1 = 73315.1
-      expect(result.splitStopLevels[0]).toEqual({
-        ratio: 1,
-        price: expect.closeTo(73315.1, 1),
-      })
+      // diff = 74657 - 75998.9 = -1341.9
+      // R:R 1 → 74657 + (-1341.9) * 1 = 73315.1
+      expect(result.targets[0].price).toBeCloseTo(73315.1, 1)
+      // R:R 2 → 74657 + (-1341.9) * 2 = 71973.2
+      expect(result.targets[1].price).toBeCloseTo(71973.2, 1)
+      // R:R 5 → 74657 + (-1341.9) * 5 = 67947.5
+      expect(result.targets[4].price).toBeCloseTo(67947.5, 1)
     })
 
-    it('calculates 1:2 split stop level correctly', () => {
+    it('calculates target pnl = entryQty * |diff| * rrRatio', () => {
       const result = calculate(SHORT_INPUT)
-      // 74657 + (-1341.9) * 2 = 71973.2
-      expect(result.splitStopLevels[1]).toEqual({
-        ratio: 2,
-        price: expect.closeTo(71973.2, 1),
-      })
+      // qty = 16680 / 1341.9, pnl = qty * 1341.9 * rrRatio = riskAmount * rrRatio
+      // R:R 1 → qty * diff * 1 = 16680
+      expect(result.targets[0].pnl).toBeCloseTo(16680, 0)
+      // R:R 2 → qty * diff * 2 = 33360
+      expect(result.targets[1].pnl).toBeCloseTo(33360, 0)
+      // R:R 5 → qty * diff * 5 = 83400
+      expect(result.targets[4].pnl).toBeCloseTo(83400, 0)
     })
 
-    it('calculates 1:10 split stop level correctly', () => {
-      const result = calculate(SHORT_INPUT)
-      // 74657 + (-1341.9) * 10 = 61238.0
-      expect(result.splitStopLevels[9]).toEqual({
-        ratio: 10,
-        price: expect.closeTo(61238.0, 0),
-      })
-    })
-  })
-
-  describe('split allocations', () => {
-    it('generates 5 allocation entries', () => {
-      const result = calculate(SHORT_INPUT)
-      expect(result.splitAllocations).toHaveLength(5)
-    })
-
-    it('calculates 1% allocation correctly', () => {
-      const result = calculate(SHORT_INPUT)
-      const alloc = result.splitAllocations[0]
-      expect(alloc.label).toBe('1%')
-      expect(alloc.ratio).toBe(0.01)
-      expect(alloc.amount).toBeCloseTo(833989 * 0.01, 0)
-      expect(alloc.qty).toBeCloseTo(833989 * 0.01 * result.leverage, 0)
-    })
-
-    it('calculates 3-split allocation correctly', () => {
-      const result = calculate(SHORT_INPUT)
-      const alloc = result.splitAllocations[4]
-      expect(alloc.label).toBe('3분할')
-      expect(alloc.ratio).toBeCloseTo(1 / 3, 6)
-      expect(alloc.amount).toBeCloseTo(833989 / 3, 0)
+    it('calculates LONG targets above entry price', () => {
+      const result = calculate(LONG_INPUT)
+      for (const target of result.targets) {
+        expect(target.price).toBeGreaterThan(LONG_INPUT.entryPrice)
+      }
     })
   })
 
@@ -194,15 +118,12 @@ describe('calculate()', () => {
 
     it('compounds with factor (1 + rate * RR) = 1.03 each round', () => {
       const result = calculate(SHORT_INPUT)
-      // round 1 = 833989 * 1.03 = 859,008.67
       expect(result.compoundProfit[1].capital).toBeCloseTo(833989 * 1.03, 0)
-      // round 2 = 859008.67 * 1.03
       expect(result.compoundProfit[2].capital).toBeCloseTo(833989 * 1.03 ** 2, 0)
     })
 
     it('reaches expected value at round 10', () => {
       const result = calculate(SHORT_INPUT)
-      // 833989 * 1.03^10 = ~1,120,811
       expect(result.compoundProfit[10].capital).toBeCloseTo(833989 * 1.03 ** 10, 0)
     })
   })
@@ -221,33 +142,35 @@ describe('calculate()', () => {
       })
     })
 
-    it('compounds with factor (1 - rate) = 0.98 each round', () => {
+    it('deducts riskAmount each round', () => {
       const result = calculate(SHORT_INPUT)
-      expect(result.compoundLoss[1].capital).toBeCloseTo(833989 * 0.98, 0)
-      expect(result.compoundLoss[2].capital).toBeCloseTo(833989 * 0.98 ** 2, 0)
+      // round 1: 833989 - 16680 = 817309
+      expect(result.compoundLoss[1].capital).toBe(833989 - 16680)
+      // round 2: 833989 - 16680*2 = 800629
+      expect(result.compoundLoss[2].capital).toBe(833989 - 16680 * 2)
     })
 
     it('reaches expected value at round 10', () => {
       const result = calculate(SHORT_INPUT)
-      // 833989 * 0.98^10 = ~681,430
-      expect(result.compoundLoss[10].capital).toBeCloseTo(833989 * 0.98 ** 10, 0)
+      // 833989 - 16680*10 = 667189
+      expect(result.compoundLoss[10].capital).toBe(833989 - 16680 * 10)
+    })
+
+    it('clamps to 0 when loss exceeds seedCapital', () => {
+      const input: CalcInput = {
+        ...SHORT_INPUT,
+        seedCapital: 10000,
+        riskAmount: 6000,
+        maxLossRounds: 3,
+      }
+      const result = calculate(input)
+      // round 2: 10000 - 6000*2 = -2000 → 0
+      expect(result.compoundLoss[2].capital).toBe(0)
+      expect(result.compoundLoss[3].capital).toBe(0)
     })
   })
 
   describe('edge cases', () => {
-    it('handles entryPrice === stopLossPrice (division by zero)', () => {
-      const input: CalcInput = {
-        ...SHORT_INPUT,
-        entryPrice: 50000,
-        stopLossPrice: 50000,
-      }
-      const result = calculate(input)
-      // pnlPercent = 0, leverage = Infinity
-      expect(result.pnlPercent).toBe(0)
-      expect(result.leverage).toBe(Infinity)
-      expect(result.direction).toBe('LONG') // entryPrice not < stopLossPrice
-    })
-
     it('handles very small price difference', () => {
       const input: CalcInput = {
         ...SHORT_INPUT,
@@ -256,19 +179,7 @@ describe('calculate()', () => {
       }
       const result = calculate(input)
       expect(result.direction).toBe('SHORT')
-      expect(result.pnlPercent).toBeCloseTo(-0.00002, 5)
-      expect(Number.isFinite(result.leverage)).toBe(true)
-    })
-
-    it('handles zero seed capital', () => {
-      const input: CalcInput = {
-        ...SHORT_INPUT,
-        seedCapital: 0,
-      }
-      const result = calculate(input)
-      expect(result.splitAllocations[0].amount).toBe(0)
-      expect(result.compoundProfit[1].capital).toBe(0)
-      expect(result.compoundLoss[1].capital).toBe(0)
+      expect(Number.isFinite(result.entryQty)).toBe(true)
     })
 
     it('handles custom maxProfitRounds and maxLossRounds', () => {
@@ -282,7 +193,7 @@ describe('calculate()', () => {
       expect(result.compoundLoss).toHaveLength(4)
     })
 
-    it('handles custom compoundRate and compoundRR', () => {
+    it('handles custom compoundRate and compoundRR for profit', () => {
       const input: CalcInput = {
         ...SHORT_INPUT,
         compoundRate: 0.05,
@@ -293,8 +204,8 @@ describe('calculate()', () => {
       const result = calculate(input)
       // profitFactor = 1 + 0.05 * 2 = 1.1
       expect(result.compoundProfit[1].capital).toBeCloseTo(833989 * 1.1, 0)
-      // lossFactor = 1 - 0.05 = 0.95
-      expect(result.compoundLoss[1].capital).toBeCloseTo(833989 * 0.95, 0)
+      // loss round 1: seedCapital - riskAmount = 833989 - 16680
+      expect(result.compoundLoss[1].capital).toBe(833989 - 16680)
     })
   })
 })
