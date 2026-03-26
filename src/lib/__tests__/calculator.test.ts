@@ -142,31 +142,18 @@ describe('calculate()', () => {
       })
     })
 
-    it('deducts riskAmount each round', () => {
+    it('compounds with factor (1 - rate) = 0.98 each round', () => {
       const result = calculate(SHORT_INPUT)
-      // round 1: 833989 - 16680 = 817309
-      expect(result.compoundLoss[1].capital).toBe(833989 - 16680)
-      // round 2: 833989 - 16680*2 = 800629
-      expect(result.compoundLoss[2].capital).toBe(833989 - 16680 * 2)
+      // round 1: 833989 * 0.98 = 817309.22 → 817309
+      expect(result.compoundLoss[1].capital).toBeCloseTo(833989 * 0.98, 0)
+      // round 2: 833989 * 0.98^2
+      expect(result.compoundLoss[2].capital).toBeCloseTo(833989 * 0.98 ** 2, 0)
     })
 
     it('reaches expected value at round 10', () => {
       const result = calculate(SHORT_INPUT)
-      // 833989 - 16680*10 = 667189
-      expect(result.compoundLoss[10].capital).toBe(833989 - 16680 * 10)
-    })
-
-    it('clamps to 0 when loss exceeds seedCapital', () => {
-      const input: CalcInput = {
-        ...SHORT_INPUT,
-        seedCapital: 10000,
-        riskAmount: 6000,
-        maxLossRounds: 3,
-      }
-      const result = calculate(input)
-      // round 2: 10000 - 6000*2 = -2000 → 0
-      expect(result.compoundLoss[2].capital).toBe(0)
-      expect(result.compoundLoss[3].capital).toBe(0)
+      // 833989 * 0.98^10
+      expect(result.compoundLoss[10].capital).toBeCloseTo(833989 * 0.98 ** 10, 0)
     })
   })
 
@@ -204,8 +191,8 @@ describe('calculate()', () => {
       const result = calculate(input)
       // profitFactor = 1 + 0.05 * 2 = 1.1
       expect(result.compoundProfit[1].capital).toBeCloseTo(833989 * 1.1, 0)
-      // loss round 1: seedCapital - riskAmount = 833989 - 16680
-      expect(result.compoundLoss[1].capital).toBe(833989 - 16680)
+      // loss round 1: seedCapital * (1 - 0.05)^1 = 833989 * 0.95
+      expect(result.compoundLoss[1].capital).toBeCloseTo(833989 * 0.95, 0)
     })
   })
 })

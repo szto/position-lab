@@ -66,9 +66,11 @@ export function calculate(input: CalcInput): CalcResult {
     capital: Math.round(seedCapital * profitFactor ** i),
   }))
 
+  const lossFactor = 1 - compoundRate
+
   const compoundLoss = Array.from({ length: maxLossRounds + 1 }, (_, i) => ({
     round: i,
-    capital: Math.max(seedCapital - riskAmount * i, 0),
+    capital: Math.round(seedCapital * lossFactor ** i),
   }))
 
   return {
