@@ -7,20 +7,20 @@ type ResultPanelProps = {
 
 export function ResultPanel({ result }: ResultPanelProps) {
   return (
-    <div className="row g-3">
-      <div className="col-6 col-md-3">
-        <div className="card h-100">
-          <div className="card-body text-center">
-            <small className="text-secondary">Entry qty</small>
-            <div className="fw-bold mt-1">{formatQty(result.entryQty)}</div>
+    <div className="row g-2">
+      <div className="col-6">
+        <div className="card h-100 shadow-sm">
+          <div className="card-body text-center py-3">
+            <small className="text-secondary d-block mb-1">Entry qty</small>
+            <div className="fw-bold">{formatQty(result.entryQty)}</div>
           </div>
         </div>
       </div>
-      <div className="col-6 col-md-3">
-        <div className="card h-100">
-          <div className="card-body text-center">
-            <small className="text-secondary">Entry value (USDT)</small>
-            <div className="fw-bold mt-1">{formatCapital(result.entryValue)}</div>
+      <div className="col-6">
+        <div className="card h-100 shadow-sm">
+          <div className="card-body text-center py-3">
+            <small className="text-secondary d-block mb-1">Entry value</small>
+            <div className="fw-bold">{formatCapital(result.entryValue)}</div>
           </div>
         </div>
       </div>

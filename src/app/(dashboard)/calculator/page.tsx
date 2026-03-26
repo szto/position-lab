@@ -12,33 +12,33 @@ export default function CalculatorPage() {
 
   return (
     <div>
-      <h1 className="mb-4">Calculator</h1>
+      <h1 className="mb-3 fs-4 fs-md-2">Calculator</h1>
 
-      <div className="card mb-4">
-        <div className="card-body">
+      <div className="card mb-3 mb-md-4 shadow-sm">
+        <div className="card-body p-3 p-md-4">
           <CalculatorForm onResult={setResult} />
         </div>
       </div>
 
       {result && (
         <>
-          <div className="mb-4">
-            <h5 className="mb-3">Results</h5>
+          <div className="mb-3 mb-md-4">
+            <h6 className="mb-2 text-secondary text-uppercase" style={{ fontSize: '0.75rem', letterSpacing: '0.05em' }}>Results</h6>
             <ResultPanel result={result} />
           </div>
 
-          <div className="mb-4">
-            <h5 className="mb-3">Targets</h5>
-            <div className="card">
+          <div className="mb-3 mb-md-4">
+            <h6 className="mb-2 text-secondary text-uppercase" style={{ fontSize: '0.75rem', letterSpacing: '0.05em' }}>Targets</h6>
+            <div className="card shadow-sm">
               <div className="card-body p-0">
                 <TargetsTable targets={result.targets} />
               </div>
             </div>
           </div>
 
-          <div className="mb-4">
-            <h5 className="mb-3">Compound Simulation</h5>
-            <div className="card">
+          <div className="mb-3 mb-md-4">
+            <h6 className="mb-2 text-secondary text-uppercase" style={{ fontSize: '0.75rem', letterSpacing: '0.05em' }}>Compound Simulation</h6>
+            <div className="card shadow-sm">
               <div className="card-body p-0">
                 <CompoundTable
                   compoundProfit={result.compoundProfit}

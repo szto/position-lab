@@ -12,12 +12,12 @@ export function CompoundTable({ compoundProfit, compoundLoss }: CompoundTablePro
 
   return (
     <div className="table-responsive">
-      <table className="table table-sm table-bordered mb-0">
+      <table className="table table-sm table-bordered mb-0" style={{ fontSize: '0.85rem' }}>
         <thead>
           <tr>
-            <th>Round</th>
-            <th className="text-end text-success">Profit</th>
-            <th className="text-end text-danger">Loss</th>
+            <th className="ps-3" style={{ width: '20%' }}>#</th>
+            <th className="text-end text-success">Win</th>
+            <th className="text-end pe-3 text-danger">Loss</th>
           </tr>
         </thead>
         <tbody>
@@ -26,11 +26,11 @@ export function CompoundTable({ compoundProfit, compoundLoss }: CompoundTablePro
             const loss = compoundLoss[i]
             return (
               <tr key={i}>
-                <td>{i}</td>
+                <td className="ps-3 text-secondary">{i}</td>
                 <td className="text-end">
                   {profit ? formatCapital(profit.capital) : '-'}
                 </td>
-                <td className="text-end">
+                <td className="text-end pe-3">
                   {loss ? formatCapital(loss.capital) : '-'}
                 </td>
               </tr>

@@ -19,9 +19,9 @@ export default function SettingsPage() {
 
   return (
     <div>
-      <h1 className="mb-4">Settings</h1>
+      <h1 className="mb-3 fs-4">Settings</h1>
 
-      <div className="card" style={{ maxWidth: 480 }}>
+      <div className="card shadow-sm" style={{ maxWidth: 480 }}>
         <div className="card-body">
           <h6 className="card-title mb-3">Risk Input Mode</h6>
 

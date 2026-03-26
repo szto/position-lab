@@ -3,7 +3,7 @@ import "bootstrap/dist/css/bootstrap.min.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Entry Price Calculator",
+  title: "Position Lab",
   description:
     "Margin trading position calculator for crypto futures. Calculate take-profit targets, leverage, position size, fees, and risk/reward ratio.",
 };

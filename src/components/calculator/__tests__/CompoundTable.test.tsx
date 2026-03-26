@@ -22,8 +22,8 @@ describe('CompoundTable', () => {
 
   it('renders column headers', () => {
     render(<CompoundTable compoundProfit={PROFIT} compoundLoss={LOSS} />)
-    expect(screen.getByText(/round/i)).toBeInTheDocument()
-    expect(screen.getByText(/profit/i)).toBeInTheDocument()
+    expect(screen.getByText('#')).toBeInTheDocument()
+    expect(screen.getByText(/win/i)).toBeInTheDocument()
     expect(screen.getByText(/loss/i)).toBeInTheDocument()
   })
 
